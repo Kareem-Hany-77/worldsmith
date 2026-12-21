@@ -11,5 +11,11 @@ lets you zoom into the map and scrub through time.
 - `app/` - Flutter atlas viewer
 - `docs/` - devlog and design notes
 
+## Try it
+```
+cd engine
+python scripts/preview_world.py myseed
+```
+
 ## Status
-Day 1: project scaffold and seeded RNG.
+Day 2: seeded terrain heightmap with ASCII and PNG preview.
