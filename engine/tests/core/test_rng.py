@@ -1,4 +1,4 @@
-from worldsmith.rng import WorldRNG
+from worldsmith.core.rng import WorldRNG
 
 
 def test_same_seed_same_numbers():

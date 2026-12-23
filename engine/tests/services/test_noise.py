@@ -1,5 +1,5 @@
-from worldsmith.noise import ValueNoise2D, fractal_noise
-from worldsmith.rng import WorldRNG
+from worldsmith.core.rng import WorldRNG
+from worldsmith.services.noise import ValueNoise2D, fractal_noise
 
 
 def test_noise_is_deterministic():

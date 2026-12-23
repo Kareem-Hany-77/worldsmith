@@ -1,6 +1,6 @@
 import math
 
-from worldsmith.rng import WorldRNG
+from worldsmith.core.rng import WorldRNG
 
 
 class ValueNoise2D:
