@@ -10,42 +10,55 @@ import argparse
 from pathlib import Path
 
 from worldsmith.rendering.ascii_renderer import to_ascii
+from worldsmith.rendering.rainfall_renderer import save_rainfall_png
 from worldsmith.rendering.temperature_renderer import save_temperature_png
 from worldsmith.rendering.terrain_renderer import save_terrain_png
-from worldsmith.services.heightmap_generator import generate_heightmap
 from worldsmith.services.landmass_finder import find_landmasses
-from worldsmith.services.temperature_generator import generate_temperature
-from worldsmith.services.terrain_builder import build_terrain
+from worldsmith.services.world_generator import generate_world
 
 OUTPUT_DIR = Path(__file__).resolve().parent / "output"
 
 
 def preview(seed: str, land_fraction: float) -> None:
-    hm = generate_heightmap(seed)
-    terrain = build_terrain(hm, land_fraction)
-    temps = generate_temperature(terrain, seed)
+    world = generate_world(seed, land_fraction=land_fraction)
+    terrain, temps, rain = world.terrain, world.temperature, world.rainfall
 
-    print(to_ascii(hm, terrain.sea_level))
+    print(to_ascii(world.heightmap, terrain.sea_level))
 
     masses = find_landmasses(terrain)
     continents = [m for m in masses if m.is_continent]
     islands = [m for m in masses if not m.is_continent]
 
-    print(f"\nSeed: {seed}")
+    land_rain = [
+        rain.get(x, y)
+        for y in range(rain.height)
+        for x in range(rain.width)
+        if terrain.is_land(x, y)
+    ]
+
+    print(f"\nSeed: {world.seed}")
     print(f"Sea level: {terrain.sea_level:.3f}")
     print(f"Land: {terrain.land_fraction() * 100:.1f}%")
     print(f"Continents: {len(continents)}  Islands: {len(islands)}")
     for i, m in enumerate(continents, 1):
         print(f"  Continent {i}: {m.size} cells")
     print(f"Temperature: {temps.min():.1f} C to {temps.max():.1f} C (average {temps.mean():.1f} C)")
+    if land_rain:
+        print(
+            f"Land rainfall: {min(land_rain):.0f} to {max(land_rain):.0f} mm/year "
+            f"(average {sum(land_rain) / len(land_rain):.0f})"
+        )
 
     OUTPUT_DIR.mkdir(exist_ok=True)
-    terrain_path = OUTPUT_DIR / "terrain.png"
-    temperature_path = OUTPUT_DIR / "temperature.png"
-    save_terrain_png(hm, str(terrain_path), sea_level=terrain.sea_level)
-    save_temperature_png(temps, str(temperature_path), terrain=terrain)
-    print(f"Saved {terrain_path}")
-    print(f"Saved {temperature_path}")
+    outputs = {
+        "terrain.png": lambda p: save_terrain_png(world.heightmap, p, sea_level=terrain.sea_level),
+        "temperature.png": lambda p: save_temperature_png(temps, p, terrain=terrain),
+        "rainfall.png": lambda p: save_rainfall_png(rain, p, terrain=terrain),
+    }
+    for name, save in outputs.items():
+        path = OUTPUT_DIR / name
+        save(str(path))
+        print(f"Saved {path}")
 
 
 def main() -> None:
