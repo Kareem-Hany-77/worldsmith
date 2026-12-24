@@ -22,6 +22,10 @@
 ## Day 5
 - Added rainfall. Wind carries moisture along each row: warm oceans fill the air, rain falls a little everywhere and a lot when the wind climbs a slope.
 - Rain uses up the moisture, so mountains leave dry rain shadows behind them and the deep inland is dry.
-- Prevailing winds follow latitude (trade winds, westerlies, polar easterlies) and rain follows climate belts: wet equator, dry subtropics.
 - Added a `World` model and `generate_world(seed)` so `main.py` stays short as layers pile up.
-- Added a blur helper to smooth out row-by-row speckle, and a shared ocean tint for the renderers.
+
+## Day 6
+- Added biomes: temperature picks the climate band, rainfall picks the biome (desert, steppe, savanna, forests, rainforests, taiga, tundra, ice cap). Polar seas freeze into sea ice.
+- Biomes live in their own `BiomeMap` model and are part of `World`.
+- Retuned the climate after checking 8 seeds: with 40 C of mountain cooling and -25 C poles a third of all land came out as ice. Now poles are -20 C and mountains cool by up to 28 C, and the biome mix looks much more like a real atlas.
+- The preview prints each biome's share of the land and saves `biomes.png`.

@@ -6,9 +6,11 @@ Worldsmith simulates a fictional world from a single seed: terrain, climate,
 civilizations, languages, religions and wars across centuries. A Flutter atlas
 lets you zoom into the map and scrub through time.
 
+![Biomes](docs/day6-biomes.png)
+
 | Terrain | Temperature | Rainfall |
 |---|---|---|
-| ![Terrain](docs/day5-terrain.png) | ![Temperature](docs/day5-temperature.png) | ![Rainfall](docs/day5-rainfall.png) |
+| ![Terrain](docs/day6-terrain.png) | ![Temperature](docs/day6-temperature.png) | ![Rainfall](docs/day6-rainfall.png) |
 
 ## Structure
 - `engine/` - Python simulation
@@ -28,4 +30,4 @@ python main.py preview myseed 0.4
 The second value is how much of the world is land (0 to 1). Images are saved in `engine/output/`.
 
 ## Status
-Day 5: rainfall with rain shadows.
+Day 6: biomes.
