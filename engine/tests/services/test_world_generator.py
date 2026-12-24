@@ -6,6 +6,7 @@ def test_world_has_every_layer_with_matching_size():
     for layer in (w.heightmap, w.temperature, w.rainfall):
         assert (layer.width, layer.height) == (48, 24)
     assert (w.terrain.width, w.terrain.height) == (48, 24)
+    assert (w.biomes.width, w.biomes.height) == (48, 24)
     assert w.seed == "abc"
 
 
@@ -14,6 +15,7 @@ def test_same_seed_same_world():
     assert a.heightmap.data == b.heightmap.data
     assert a.temperature.data == b.temperature.data
     assert a.rainfall.data == b.rainfall.data
+    assert a.biomes.data == b.biomes.data
 
 
 def test_different_seed_different_world():
