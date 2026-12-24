@@ -15,8 +15,8 @@ def generate_temperature(
     terrain: TerrainMap,
     seed,
     equator_temp: float = 30.0,
-    pole_temp: float = -25.0,
-    mountain_cooling: float = 40.0,
+    pole_temp: float = -20.0,
+    mountain_cooling: float = 28.0,
     wobble: float = 3.0,
 ) -> TemperatureMap:
     """Temperature in Celsius from latitude, altitude and a little noise.
