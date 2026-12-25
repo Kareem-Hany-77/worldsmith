@@ -4,11 +4,16 @@
     python main.py preview hello             # your own seed
     python main.py preview hello 0.4         # seed + land fraction (0-1)
 
-Images are written to engine/output/.
+    python main.py export hello 0.4          # save world.json for the Flutter app
+
+Images and world.json are written to engine/output/. The export is also copied
+to app/assets/world.json so the app can load it.
 """
 import argparse
+import shutil
 from pathlib import Path
 
+from worldsmith.exporting.world_exporter import save_world_json
 from worldsmith.rendering.ascii_renderer import to_ascii
 from worldsmith.rendering.biome_renderer import save_biome_png
 from worldsmith.rendering.rainfall_renderer import save_rainfall_png
@@ -17,7 +22,9 @@ from worldsmith.rendering.terrain_renderer import save_terrain_png
 from worldsmith.services.landmass_finder import find_landmasses
 from worldsmith.services.world_generator import generate_world
 
-OUTPUT_DIR = Path(__file__).resolve().parent / "output"
+ENGINE_DIR = Path(__file__).resolve().parent
+OUTPUT_DIR = ENGINE_DIR / "output"
+APP_DIR = ENGINE_DIR.parent / "app"
 
 
 def preview(seed: str, land_fraction: float) -> None:
@@ -70,17 +77,43 @@ def preview(seed: str, land_fraction: float) -> None:
         print(f"Saved {path}")
 
 
+def export_world(seed: str, land_fraction: float, output_path: Path, app_path=None) -> list:
+    """Generate a world and save it as JSON. Returns every file written."""
+    world = generate_world(seed, land_fraction=land_fraction)
+    written = [save_world_json(world, output_path)]
+    if app_path is not None:
+        app_path = Path(app_path)
+        app_path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(output_path, app_path)
+        written.append(app_path)
+    return written
+
+
+def export(seed: str, land_fraction: float) -> None:
+    app_copy = APP_DIR / "assets" / "world.json" if APP_DIR.is_dir() else None
+    for path in export_world(seed, land_fraction, OUTPUT_DIR / "world.json", app_copy):
+        print(f"Saved {path} ({path.stat().st_size / 1024:.0f} KB)")
+    if app_copy is None:
+        print("No app folder next to the engine, so nothing was copied for Flutter.")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Worldsmith world generator")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p = sub.add_parser("preview", help="generate a world and save preview images")
-    p.add_argument("seed", nargs="?", default="worldsmith")
-    p.add_argument("land_fraction", nargs="?", type=float, default=0.35)
+    for name, helptext in (
+        ("preview", "generate a world and save preview images"),
+        ("export", "generate a world and save world.json for the Flutter app"),
+    ):
+        p = sub.add_parser(name, help=helptext)
+        p.add_argument("seed", nargs="?", default="worldsmith")
+        p.add_argument("land_fraction", nargs="?", type=float, default=0.35)
 
     args = parser.parse_args()
     if args.command == "preview":
         preview(args.seed, args.land_fraction)
+    elif args.command == "export":
+        export(args.seed, args.land_fraction)
 
 
 if __name__ == "__main__":
