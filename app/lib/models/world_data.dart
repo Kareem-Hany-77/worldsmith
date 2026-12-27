@@ -30,6 +30,8 @@ class WorldData {
   final List<BiomeInfo> biomes;
   final List<LandmassInfo> landmasses;
 
+  late final Map<int, BiomeInfo> _biomeById = {for (final b in biomes) b.id: b};
+
   factory WorldData.fromJson(Map<String, dynamic> json) {
     final layers = json['layers'] as Map<String, dynamic>;
     final biomeLayer = layers['biomes'] as Map<String, dynamic>;
@@ -54,10 +56,7 @@ class WorldData {
 
   int indexOf(int x, int y) => y * width + x;
 
-  BiomeInfo biomeAt(int x, int y) {
-    final id = biomeCells.data[indexOf(x, y)];
-    return biomes.firstWhere((b) => b.id == id);
-  }
+  BiomeInfo biomeAt(int x, int y) => _biomeById[biomeCells.data[indexOf(x, y)]]!;
 
   /// Elevation from 0 to 1 (sea level is [seaLevel]).
   double elevationAt(int x, int y) => elevation.valueAt(indexOf(x, y));
