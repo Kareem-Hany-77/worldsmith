@@ -3,37 +3,31 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../models/cell_position.dart';
+import '../services/map_view_controller.dart';
+import 'selection_marker.dart';
 import 'world_map_painter.dart';
 
 /// The map picture inside a pan-and-pinch-zoom viewer. The map is twice as wide
-/// as it is tall and always at least covers the frame, so wide windows never
-/// show empty space. It starts centred.
-class WorldMapView extends StatefulWidget {
-  const WorldMapView({super.key, required this.image});
+/// as it is tall and always at least covers the frame. Tapping reports the cell
+/// under the finger.
+class WorldMapView extends StatelessWidget {
+  const WorldMapView({
+    super.key,
+    required this.image,
+    required this.view,
+    required this.cellsWide,
+    required this.cellsHigh,
+    required this.selected,
+    required this.onCellTap,
+  });
 
   final ui.Image image;
-
-  @override
-  State<WorldMapView> createState() => _WorldMapViewState();
-}
-
-class _WorldMapViewState extends State<WorldMapView> {
-  final TransformationController _controller = TransformationController();
-  Size? _lastViewport;
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  void _centre(Size viewport, Size map) {
-    if (_lastViewport == viewport) return;
-    _lastViewport = viewport;
-    final dx = -(map.width - viewport.width) / 2;
-    final dy = -(map.height - viewport.height) / 2;
-    _controller.value = Matrix4.translationValues(dx, dy, 0);
-  }
+  final MapViewController view;
+  final int cellsWide;
+  final int cellsHigh;
+  final CellPosition? selected;
+  final ValueChanged<CellPosition> onCellTap;
 
   @override
   Widget build(BuildContext context) {
@@ -42,19 +36,44 @@ class _WorldMapViewState extends State<WorldMapView> {
         final viewport = Size(box.maxWidth, box.maxHeight);
         final mapWidth = math.max(viewport.width, viewport.height * 2);
         final map = Size(mapWidth, mapWidth / 2);
-        _centre(viewport, map);
+        view.attach(viewport, map);
         return InteractiveViewer(
-          transformationController: _controller,
+          transformationController: view.transform,
           constrained: false,
-          minScale: 1,
-          maxScale: 8,
+          minScale: view.minScale,
+          maxScale: view.maxScale,
           child: SizedBox(
             width: map.width,
             height: map.height,
-            child: CustomPaint(painter: WorldMapPainter(image: widget.image)),
+            child: GestureDetector(
+              onTapUp: (d) => onCellTap(_cellAt(d.localPosition, map)),
+              child: Stack(
+                children: [
+                  Positioned.fill(child: CustomPaint(painter: WorldMapPainter(image: image))),
+                  if (selected != null) _marker(map),
+                ],
+              ),
+            ),
           ),
         );
       },
+    );
+  }
+
+  CellPosition _cellAt(Offset local, Size map) {
+    final x = (local.dx / map.width * cellsWide).floor().clamp(0, cellsWide - 1).toInt();
+    final y = (local.dy / map.height * cellsHigh).floor().clamp(0, cellsHigh - 1).toInt();
+    return CellPosition(x, y);
+  }
+
+  Widget _marker(Size map) {
+    final cx = (selected!.x + 0.5) / cellsWide * map.width;
+    final cy = (selected!.y + 0.5) / cellsHigh * map.height;
+    const half = SelectionMarker.size / 2;
+    return Positioned(
+      left: cx - half,
+      top: cy - half,
+      child: SelectionMarker(zoom: view.zoom),
     );
   }
 }

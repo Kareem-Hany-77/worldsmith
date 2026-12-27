@@ -3,22 +3,43 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../models/atlas_palette.dart';
+import '../models/cell_position.dart';
+import '../models/map_layer.dart';
+import '../services/map_view_controller.dart';
 import 'map_corner.dart';
+import 'map_layer_label.dart';
+import 'map_zoom_buttons.dart';
 import 'world_map_view.dart';
 
-/// The framed map: parchment border, gold corners, and the zoomable map inside.
+/// The framed map: parchment border, gold corners, layer plate, zoom buttons
+/// and the zoomable map inside. A null [height] fills the space it is given.
 class MapCard extends StatelessWidget {
-  const MapCard({super.key, required this.image, this.height = 326});
+  const MapCard({
+    super.key,
+    required this.image,
+    required this.view,
+    required this.layer,
+    required this.cellsWide,
+    required this.cellsHigh,
+    required this.selected,
+    required this.onCellTap,
+    this.height = 326,
+  });
 
   final ui.Image? image;
-  final double height;
+  final MapViewController view;
+  final MapLayer layer;
+  final int cellsWide;
+  final int cellsHigh;
+  final CellPosition? selected;
+  final ValueChanged<CellPosition> onCellTap;
+  final double? height;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     return Container(
       height: height,
-      margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
         color: p.card,
@@ -37,9 +58,28 @@ class MapCard extends StatelessWidget {
                 border: Border.all(color: p.line),
               ),
               clipBehavior: Clip.antiAlias,
-              child: image == null
-                  ? Center(child: CircularProgressIndicator(color: p.leafGold, strokeWidth: 2))
-                  : WorldMapView(image: image!),
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: image == null
+                        ? Center(child: CircularProgressIndicator(color: p.leafGold, strokeWidth: 2))
+                        : WorldMapView(
+                            image: image!,
+                            view: view,
+                            cellsWide: cellsWide,
+                            cellsHigh: cellsHigh,
+                            selected: selected,
+                            onCellTap: onCellTap,
+                          ),
+                  ),
+                  Positioned(left: 10, top: 10, child: MapLayerLabel(layer: layer)),
+                  Positioned(
+                    right: 10,
+                    top: 10,
+                    child: MapZoomButtons(onZoomIn: view.zoomIn, onZoomOut: view.zoomOut),
+                  ),
+                ],
+              ),
             ),
           ),
           const MapCorner(MapCornerPosition.topLeft),

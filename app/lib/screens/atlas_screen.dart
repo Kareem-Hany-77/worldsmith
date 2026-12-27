@@ -4,14 +4,16 @@ import 'package:flutter/material.dart';
 
 import '../models/atlas_palette.dart';
 import '../models/world_data.dart';
+import '../services/atlas_controller.dart';
 import '../services/map_image_service.dart';
+import '../services/map_view_controller.dart';
 import '../services/theme_service.dart';
 import '../services/world_loader.dart';
+import '../widgets/atlas_body.dart';
 import '../widgets/atlas_header.dart';
-import '../widgets/map_card.dart';
-import '../widgets/world_summary.dart';
 
-/// The main atlas screen: loads the sample world, paints it, lets you zoom.
+/// The main atlas screen: loads the sample world, paints the chosen layer in
+/// the current day or night look, and lets you zoom and inspect it.
 class AtlasScreen extends StatefulWidget {
   const AtlasScreen({super.key, required this.themeService});
 
@@ -24,22 +26,35 @@ class AtlasScreen extends StatefulWidget {
 class _AtlasScreenState extends State<AtlasScreen> {
   final WorldLoader _loader = const WorldLoader();
   final MapImageService _painter = const MapImageService();
+  final AtlasController _controller = AtlasController();
+  final MapViewController _view = MapViewController();
 
+  /// Finished pictures by "mode-layer", so switching back is instant.
+  final Map<String, ui.Image> _cache = {};
+  final Set<String> _building = {};
   WorldData? _world;
   ui.Image? _image;
-  AtlasMode? _imageMode;
   String? _error;
+
+  String get _key => '${widget.themeService.mode.name}-${_controller.layer.name}';
 
   @override
   void initState() {
     super.initState();
-    widget.themeService.addListener(_repaintMap);
+    widget.themeService.addListener(_refreshImage);
+    _controller.addListener(_refreshImage);
     _load();
   }
 
   @override
   void dispose() {
-    widget.themeService.removeListener(_repaintMap);
+    widget.themeService.removeListener(_refreshImage);
+    _controller.removeListener(_refreshImage);
+    _controller.dispose();
+    _view.dispose();
+    for (final image in _cache.values) {
+      image.dispose();
+    }
     super.dispose();
   }
 
@@ -48,19 +63,30 @@ class _AtlasScreenState extends State<AtlasScreen> {
       final world = await _loader.loadAsset();
       if (!mounted) return;
       setState(() => _world = world);
-      await _repaintMap();
+      await _refreshImage();
     } catch (e) {
       if (mounted) setState(() => _error = 'Could not read the world: $e');
     }
   }
 
-  Future<void> _repaintMap() async {
+  Future<void> _refreshImage() async {
     final world = _world;
-    final mode = widget.themeService.mode;
-    if (world == null || _imageMode == mode) return;
-    _imageMode = mode;
-    final image = await _painter.build(world, mode);
-    if (mounted && _imageMode == mode) setState(() => _image = image);
+    if (world == null) return;
+    final key = _key;
+    final cached = _cache[key];
+    if (cached != null) {
+      if (mounted) setState(() => _image = cached);
+      return;
+    }
+    if (!_building.add(key)) return;
+    final image = await _painter.build(world, widget.themeService.mode, _controller.layer);
+    _building.remove(key);
+    if (!mounted) {
+      image.dispose();
+      return;
+    }
+    _cache[key] = image;
+    if (key == _key) setState(() => _image = image);
   }
 
   @override
@@ -83,19 +109,25 @@ class _AtlasScreenState extends State<AtlasScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AtlasHeader(onToggleTheme: widget.themeService.toggle),
-              WorldSummary(world: _world),
-              const SizedBox(height: 12),
-              if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Text(_error!, style: Theme.of(context).textTheme.bodyMedium),
-                )
-              else
-                MapCard(image: _image),
+              Expanded(child: _content(context)),
             ],
           ),
         ),
       ),
     );
+  }
+
+  Widget _content(BuildContext context) {
+    if (_error != null) {
+      return Padding(
+        padding: const EdgeInsets.all(20),
+        child: Text(_error!, style: Theme.of(context).textTheme.bodyMedium),
+      );
+    }
+    final world = _world;
+    if (world == null) {
+      return Center(child: CircularProgressIndicator(color: context.palette.leafGold, strokeWidth: 2));
+    }
+    return AtlasBody(world: world, image: _image, controller: _controller, view: _view);
   }
 }
