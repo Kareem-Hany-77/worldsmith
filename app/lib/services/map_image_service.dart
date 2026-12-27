@@ -1,73 +1,82 @@
-import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import '../models/atlas_palette.dart';
+import '../models/map_layer.dart';
+import '../models/map_pixel.dart';
 import '../models/world_data.dart';
+import 'color_ramp.dart';
+import 'grid_sampler.dart';
+import 'layer_colorizer.dart';
 
-/// Paints a world's biomes into a picture: biome colours with soft hillshading
-/// (light from the north-west), warmed and darkened in night mode.
+/// Paints a world into a picture in the atlas style: smooth coastlines drawn
+/// with an ink edge, hillshaded land, a depth-shaded sea, and a warm dark tint
+/// at night.
 class MapImageService {
   const MapImageService({this.upscale = 4});
 
   /// Output pixels per world cell.
   final int upscale;
 
-  Future<ui.Image> build(WorldData world, AtlasMode mode) {
+  static const _ink = 0x3A2812;
+  static const _coastBand = 0.012;
+
+  Future<ui.Image> build(WorldData world, AtlasMode mode, MapLayer layer) async {
+    // Let the screen draw its loading state before the heavy loop starts.
+    await Future<void>.delayed(Duration.zero);
+    final colorizer = LayerColorizer.forLayer(layer);
+    final sampler = GridSampler(world);
+    final pixel = MapPixel();
     final w = world.width * upscale;
     final h = world.height * upscale;
-    final pixels = Uint8List(w * h * 4);
+    final bytes = Uint8List(w * h * 4);
     final night = mode == AtlasMode.night;
     for (var py = 0; py < h; py++) {
       final fy = (py + 0.5) / upscale;
-      final cy = math.min(world.height - 1, fy.floor());
       for (var px = 0; px < w; px++) {
-        final fx = (px + 0.5) / upscale;
-        final cx = math.min(world.width - 1, fx.floor());
-        final biome = world.biomeAt(cx, cy);
-        var shade = 1.0;
-        if (!biome.isWater) {
-          final d = 0.7;
-          final slope = _elev(world, fx - d, fy - d) - _elev(world, fx + d, fy + d);
-          shade = (1.0 + slope * 9).clamp(0.72, 1.28);
-        }
-        var r = biome.r * shade;
-        var g = biome.g * shade;
-        var b = biome.b * shade;
-        if (night) {
-          r *= 0.50;
-          g *= 0.44;
-          b *= 0.40;
-        }
+        sampler.fill(pixel, (px + 0.5) / upscale, fy);
+        final rgb = _shade(pixel, colorizer, night);
         final i = (py * w + px) * 4;
-        pixels[i] = r.clamp(0, 255).round();
-        pixels[i + 1] = g.clamp(0, 255).round();
-        pixels[i + 2] = b.clamp(0, 255).round();
-        pixels[i + 3] = 255;
+        bytes[i] = redOf(rgb);
+        bytes[i + 1] = greenOf(rgb);
+        bytes[i + 2] = blueOf(rgb);
+        bytes[i + 3] = 255;
       }
     }
-    return _decode(pixels, w, h);
+    return _decode(bytes, w, h);
   }
 
-  /// Bilinear elevation at a fractional cell position (wraps east-west).
-  double _elev(WorldData world, double fx, double fy) {
-    final x = fx - 0.5;
-    final y = (fy - 0.5).clamp(0.0, world.height - 1.0);
-    final x0 = x.floor();
-    final y0 = y.floor();
-    final tx = x - x0;
-    final ty = y - y0;
-    int wrap(int v) => ((v % world.width) + world.width) % world.width;
-    final y1 = math.min(world.height - 1, y0 + 1);
-    final a = world.elevationAt(wrap(x0), y0);
-    final b = world.elevationAt(wrap(x0 + 1), y0);
-    final c = world.elevationAt(wrap(x0), y1);
-    final d = world.elevationAt(wrap(x0 + 1), y1);
-    return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
+  int _shade(MapPixel p, LayerColorizer colorizer, bool night) {
+    var rgb = p.isLand ? colorizer.landColor(p) : colorizer.waterColor(p);
+    var r = redOf(rgb).toDouble();
+    var g = greenOf(rgb).toDouble();
+    var b = blueOf(rgb).toDouble();
+    if (p.isLand) {
+      var shade = 1 + p.slope * 9 * (0.5 + p.height01);
+      shade = shade < 0.7 ? 0.7 : (shade > 1.3 ? 1.3 : shade);
+      r *= shade;
+      g *= shade;
+      b *= shade;
+      final t = 1 - p.coastDistance / _coastBand;
+      if (t > 0) {
+        final k = t * 0.55;
+        r += (redOf(_ink) - r) * k;
+        g += (greenOf(_ink) - g) * k;
+        b += (blueOf(_ink) - b) * k;
+      }
+    }
+    if (night) {
+      r *= 0.50;
+      g *= 0.44;
+      b *= 0.40;
+    }
+    return packRgb(_byte(r), _byte(g), _byte(b));
   }
 
-  Future<ui.Image> _decode(Uint8List pixels, int w, int h) async {
-    final buffer = await ui.ImmutableBuffer.fromUint8List(pixels);
+  int _byte(double v) => v < 0 ? 0 : (v > 255 ? 255 : v.round());
+
+  Future<ui.Image> _decode(Uint8List bytes, int w, int h) async {
+    final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
     final descriptor = ui.ImageDescriptor.raw(
       buffer,
       width: w,
