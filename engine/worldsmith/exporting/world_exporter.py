@@ -3,10 +3,11 @@ from pathlib import Path
 
 from worldsmith.exporting.layer_encoder import encode_ids, encode_numbers
 from worldsmith.exporting.legends import biome_id, biome_legend, terrain_id, terrain_legend
+from worldsmith.exporting.realm_encoder import civilization_to_dict
 from worldsmith.models.world import World
 from worldsmith.services.landmass_finder import find_landmasses
 
-FORMAT_VERSION = 1
+FORMAT_VERSION = 2
 ELEVATION_SCALE = 1000  # elevation in thousandths
 TEMPERATURE_SCALE = 10  # temperature in tenths of a degree Celsius
 RAINFALL_SCALE = 1  # rainfall in whole millimetres per year
@@ -46,6 +47,7 @@ def world_to_dict(world: World) -> dict:
             }
             for m in find_landmasses(terrain)
         ],
+        "history": civilization_to_dict(world.civilizations),
     }
 
 

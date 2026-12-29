@@ -3,6 +3,7 @@
     python main.py preview                   # default seed
     python main.py preview hello             # your own seed
     python main.py preview hello 0.4         # seed + land fraction (0-1)
+    python main.py preview hello 0.4 --year 1200   # realms picture for that year
 
     python main.py export hello 0.4          # save world.json for the Flutter app
 
@@ -17,6 +18,7 @@ from worldsmith.exporting.world_exporter import save_world_json
 from worldsmith.rendering.ascii_renderer import to_ascii
 from worldsmith.rendering.biome_renderer import save_biome_png
 from worldsmith.rendering.rainfall_renderer import save_rainfall_png
+from worldsmith.rendering.realm_renderer import save_realm_png
 from worldsmith.rendering.temperature_renderer import save_temperature_png
 from worldsmith.rendering.terrain_renderer import save_terrain_png
 from worldsmith.services.landmass_finder import find_landmasses
@@ -27,7 +29,7 @@ OUTPUT_DIR = ENGINE_DIR / "output"
 APP_DIR = ENGINE_DIR.parent / "app"
 
 
-def preview(seed: str, land_fraction: float) -> None:
+def preview(seed: str, land_fraction: float, year: int = 1000) -> None:
     world = generate_world(seed, land_fraction=land_fraction)
     terrain, temps, rain = world.terrain, world.temperature, world.rainfall
 
@@ -64,8 +66,14 @@ def preview(seed: str, land_fraction: float) -> None:
         for biome, n in land_biomes.most_common():
             print(f"  {biome.label:<22}{n / land_cells * 100:5.1f}%")
 
+    print("\nRealms:")
+    for r in world.civilizations.realms:
+        fell = f"fell {r.fell}" if r.fell is not None else "still standing"
+        print(f"  {r.name:<12} founded {r.founded:>4}, {fell}; {len(r.towns)} towns")
+
     OUTPUT_DIR.mkdir(exist_ok=True)
     outputs = {
+        "realms.png": lambda p: save_realm_png(world, year, p),
         "terrain.png": lambda p: save_terrain_png(world.heightmap, p, sea_level=terrain.sea_level),
         "temperature.png": lambda p: save_temperature_png(temps, p, terrain=terrain),
         "rainfall.png": lambda p: save_rainfall_png(rain, p, terrain=terrain),
@@ -108,10 +116,12 @@ def main() -> None:
         p = sub.add_parser(name, help=helptext)
         p.add_argument("seed", nargs="?", default="worldsmith")
         p.add_argument("land_fraction", nargs="?", type=float, default=0.35)
+        if name == "preview":
+            p.add_argument("--year", type=int, default=1000, help="year shown in realms.png")
 
     args = parser.parse_args()
     if args.command == "preview":
-        preview(args.seed, args.land_fraction)
+        preview(args.seed, args.land_fraction, args.year)
     elif args.command == "export":
         export(args.seed, args.land_fraction)
 
