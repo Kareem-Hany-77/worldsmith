@@ -24,6 +24,7 @@ class MapCard extends StatelessWidget {
     required this.selected,
     required this.onCellTap,
     this.height = 326,
+    this.overlayBuilder,
   });
 
   final ui.Image? image;
@@ -34,6 +35,7 @@ class MapCard extends StatelessWidget {
   final CellPosition? selected;
   final ValueChanged<CellPosition> onCellTap;
   final double? height;
+  final Widget Function(BuildContext context, Size map)? overlayBuilder;
 
   @override
   Widget build(BuildContext context) {
@@ -70,6 +72,7 @@ class MapCard extends StatelessWidget {
                             cellsHigh: cellsHigh,
                             selected: selected,
                             onCellTap: onCellTap,
+                            overlayBuilder: overlayBuilder,
                           ),
                   ),
                   Positioned(left: 10, top: 10, child: MapLayerLabel(layer: layer)),

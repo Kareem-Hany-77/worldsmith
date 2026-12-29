@@ -20,6 +20,7 @@ class WorldMapView extends StatelessWidget {
     required this.cellsHigh,
     required this.selected,
     required this.onCellTap,
+    this.overlayBuilder,
   });
 
   final ui.Image image;
@@ -28,6 +29,10 @@ class WorldMapView extends StatelessWidget {
   final int cellsHigh;
   final CellPosition? selected;
   final ValueChanged<CellPosition> onCellTap;
+
+  /// Extra layers drawn above the map and below the selection marker. Gets
+  /// the size of the map in pixels.
+  final Widget Function(BuildContext context, Size map)? overlayBuilder;
 
   @override
   Widget build(BuildContext context) {
@@ -50,6 +55,7 @@ class WorldMapView extends StatelessWidget {
               child: Stack(
                 children: [
                   Positioned.fill(child: CustomPaint(painter: WorldMapPainter(image: image))),
+                  if (overlayBuilder != null) Positioned.fill(child: overlayBuilder!(context, map)),
                   if (selected != null) _marker(map),
                 ],
               ),

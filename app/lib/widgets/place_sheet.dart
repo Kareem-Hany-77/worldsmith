@@ -80,6 +80,10 @@ class _Details extends StatelessWidget {
             Text(info.coordinates, style: AtlasText.italic(p.softInk, size: 11)),
           ],
         ),
+        if (info.ownerName != null) ...[
+          const SizedBox(height: 6),
+          _OwnerRow(name: info.ownerName!, rgb: info.ownerRgb),
+        ],
         const SizedBox(height: 6),
         Text(info.blurb, style: AtlasText.italic(p.softInk, size: 12.5)),
         const SizedBox(height: 10),
@@ -91,6 +95,30 @@ class _Details extends StatelessWidget {
             ],
           ],
         ),
+      ],
+    );
+  }
+}
+
+class _OwnerRow extends StatelessWidget {
+  const _OwnerRow({required this.name, required this.rgb});
+
+  final String name;
+  final int? rgb;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final swatch = rgb == null ? p.track : Color(0xFF000000 | rgb!);
+    return Row(
+      children: [
+        Container(
+          width: 12,
+          height: 12,
+          decoration: BoxDecoration(color: swatch, shape: BoxShape.circle, border: Border.all(color: p.line)),
+        ),
+        const SizedBox(width: 8),
+        Text(rgb == null ? name : 'Ruled by $name', style: AtlasText.display(p.ink, size: 12, spacing: 0.6)),
       ],
     );
   }

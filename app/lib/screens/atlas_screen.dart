@@ -4,9 +4,13 @@ import 'package:flutter/material.dart';
 
 import '../models/atlas_palette.dart';
 import '../models/world_data.dart';
+import '../models/history_event.dart';
 import '../services/atlas_controller.dart';
+import '../services/event_builder.dart';
 import '../services/map_image_service.dart';
 import '../services/map_view_controller.dart';
+import '../services/realm_overlay_controller.dart';
+import '../services/timeline_controller.dart';
 import '../services/theme_service.dart';
 import '../services/world_loader.dart';
 import '../widgets/atlas_body.dart';
@@ -28,6 +32,10 @@ class _AtlasScreenState extends State<AtlasScreen> {
   final MapImageService _painter = const MapImageService();
   final AtlasController _controller = AtlasController();
   final MapViewController _view = MapViewController();
+  final RealmOverlayController _overlay = RealmOverlayController();
+  TimelineController? _timeline;
+  ui.Image? _landMask;
+  List<HistoryEvent> _events = const [];
 
   /// Finished pictures by "mode-layer", so switching back is instant.
   final Map<String, ui.Image> _cache = {};
@@ -50,6 +58,10 @@ class _AtlasScreenState extends State<AtlasScreen> {
   void dispose() {
     widget.themeService.removeListener(_refreshImage);
     _controller.removeListener(_refreshImage);
+    _timeline?.removeListener(_onYear);
+    _timeline?.dispose();
+    _overlay.dispose();
+    _landMask?.dispose();
     _controller.dispose();
     _view.dispose();
     for (final image in _cache.values) {
@@ -62,11 +74,38 @@ class _AtlasScreenState extends State<AtlasScreen> {
     try {
       final world = await _loader.loadAsset();
       if (!mounted) return;
-      setState(() => _world = world);
+      final history = world.history;
+      final timeline = TimelineController(
+        minYear: history.isEmpty ? 0 : history.startYear,
+        maxYear: history.isEmpty ? 0 : history.endYear,
+        startYear: 1240,
+      );
+      timeline.addListener(_onYear);
+      setState(() {
+        _world = world;
+        _timeline = timeline;
+        _events = const EventBuilder().build(history);
+      });
+      if (!history.isEmpty) {
+        _overlay.show(world, timeline.year);
+        final mask = await _painter.buildLandMask(world);
+        if (!mounted) {
+          mask.dispose();
+          return;
+        }
+        setState(() => _landMask = mask);
+      }
       await _refreshImage();
     } catch (e) {
       if (mounted) setState(() => _error = 'Could not read the world: $e');
     }
+  }
+
+  void _onYear() {
+    final world = _world;
+    final timeline = _timeline;
+    if (world == null || timeline == null) return;
+    _overlay.show(world, timeline.year);
   }
 
   Future<void> _refreshImage() async {
@@ -128,6 +167,15 @@ class _AtlasScreenState extends State<AtlasScreen> {
     if (world == null) {
       return Center(child: CircularProgressIndicator(color: context.palette.leafGold, strokeWidth: 2));
     }
-    return AtlasBody(world: world, image: _image, controller: _controller, view: _view);
+    return AtlasBody(
+      world: world,
+      image: _image,
+      controller: _controller,
+      view: _view,
+      timeline: _timeline!,
+      overlay: _overlay,
+      landMask: _landMask,
+      events: _events,
+    );
   }
 }
