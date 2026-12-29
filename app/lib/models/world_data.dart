@@ -1,8 +1,9 @@
 import 'biome_info.dart';
+import 'history_data.dart';
 import 'landmass_info.dart';
 import 'world_layer.dart';
 
-/// Everything the app knows about a generated world (world.json, format v1).
+/// Everything the app knows about a generated world (world.json, format v1 or v2).
 class WorldData {
   WorldData({
     required this.seed,
@@ -16,6 +17,7 @@ class WorldData {
     required this.biomeCells,
     required this.biomes,
     required this.landmasses,
+    this.history = HistoryData.empty,
   });
 
   final String seed;
@@ -29,6 +31,9 @@ class WorldData {
   final WorldLayer biomeCells;
   final List<BiomeInfo> biomes;
   final List<LandmassInfo> landmasses;
+
+  /// Realms and their years; empty for a v1 world.json.
+  final HistoryData history;
 
   late final Map<int, BiomeInfo> _biomeById = {for (final b in biomes) b.id: b};
 
@@ -51,6 +56,7 @@ class WorldData {
       landmasses: (json['landmasses'] as List)
           .map((e) => LandmassInfo.fromJson(e as Map<String, dynamic>))
           .toList(),
+      history: HistoryData.fromJson(json['history'] as Map<String, dynamic>?),
     );
   }
 

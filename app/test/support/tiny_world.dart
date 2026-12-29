@@ -1,7 +1,8 @@
 import 'package:app/models/world_data.dart';
 import 'package:app/services/world_loader.dart';
 
-/// A 2x2 world used by several tests. Sea level is 0.5.
+/// A 2x2 world used by several tests. Sea level is 0.5. One realm, Testland,
+/// has its capital at (1,0) and reaches (1,1) once it is at full strength.
 ///
 ///   (0,0) deep ocean  e=0.1   (1,0) temperate forest e=0.8
 ///   (0,1) deep ocean  e=0.3   (1,1) temperate forest e=0.6
@@ -24,6 +25,16 @@ const _json = '''
       "data": [0, 7, 0, 7]
     }
   },
-  "landmasses": [{"size": 2, "is_continent": false, "center": [1.0, 0.5]}]
+  "landmasses": [{"size": 2, "is_continent": false, "center": [1.0, 0.5]}],
+  "history": {
+    "start_year": 0, "end_year": 400,
+    "realms": [{
+      "id": 0, "name": "Testland", "color": "#a63d2f", "capital": [1, 0],
+      "founded": 0, "rise": 100, "plateau": 100, "decline": null, "fell": null,
+      "reach_max": 2.0,
+      "towns": [{"name": "Hearth", "x": 1, "y": 1, "founded": 60}],
+      "cost": {"scale": 10, "data": [-1, 0, -1, 12]}
+    }]
+  }
 }
 ''';
