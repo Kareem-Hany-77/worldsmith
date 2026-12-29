@@ -20,7 +20,7 @@ def make_world(seed="abc"):
 
 def test_top_level_fields():
     d = world_to_dict(make_world())
-    assert d["format_version"] == 1
+    assert d["format_version"] == 2
     assert (d["seed"], d["width"], d["height"]) == ("abc", W, H)
     assert d["wraps_horizontally"] is True
     assert abs(d["land_fraction"] - 0.4) < 0.02
@@ -95,3 +95,43 @@ def test_json_is_compact_and_standard():
     text = world_to_json(make_world())
     assert "\n" not in text and "NaN" not in text and "Infinity" not in text
     assert any(b["key"] == Biome.OCEAN.value for b in json.loads(text)["layers"]["biomes"]["legend"])
+
+
+def test_history_lists_every_realm_with_a_cost_per_cell():
+    history = world_to_dict(make_world())["history"]
+    assert (history["start_year"], history["end_year"]) == (0, 2000)
+    assert len(history["realms"]) >= 3
+    for r in history["realms"]:
+        assert len(r["cost"]["data"]) == W * H
+        assert r["cost"]["data"][r["capital"][1] * W + r["capital"][0]] == 0
+        assert r["color"].startswith("#")
+        assert all(t["founded"] >= r["founded"] for t in r["towns"])
+
+
+def test_the_app_can_rebuild_the_owners_from_the_exported_realms():
+    world = make_world()
+    history = world_to_dict(world)["history"]
+    civ = world.civilizations
+    year = 1200
+    rebuilt = []
+    for i in range(W * H):
+        best, best_score = -1, None
+        for r in history["realms"]:
+            decline = r["decline"]
+            from worldsmith.models.realm import Realm
+            realm = Realm(r["id"], r["name"], r["color"], tuple(r["capital"]), r["founded"],
+                          r["rise"], r["plateau"], decline, r["reach_max"])
+            reach = realm.reach_at(year)
+            c = r["cost"]["data"][i]
+            if reach <= 0 or c < 0:
+                continue
+            d = c / r["cost"]["scale"]
+            if d > reach + 0.05:
+                continue
+            score = d / reach
+            if best_score is None or score < best_score:
+                best, best_score = r["id"], score
+        rebuilt.append(best)
+    original = civ.owners_at(year)
+    same = sum(a == b for a, b in zip(rebuilt, original))
+    assert same / len(original) > 0.97  # costs are rounded to tenths, so edges can differ

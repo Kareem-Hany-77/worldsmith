@@ -1,4 +1,4 @@
-# world.json format (version 1)
+# world.json format (version 2)
 
 The Python engine writes this file and the Flutter app reads it. The app never calls Python:
 it just loads `assets/world.json`.
@@ -16,7 +16,7 @@ That saves `engine/output/world.json` and copies it to `app/assets/world.json`.
 
 | Field | Meaning |
 |---|---|
-| `format_version` | Always `1` for now. The app should check it. |
+| `format_version` | `2`. Version 2 added `history`; every version 1 field is unchanged. |
 | `seed` | The seed text the world was generated from. |
 | `width`, `height` | Map size in cells. |
 | `wraps_horizontally` | `true`: the east edge connects to the west edge. |
@@ -24,6 +24,7 @@ That saves `engine/output/world.json` and copies it to `app/assets/world.json`.
 | `land_fraction` | Share of cells that are land (0 to 1). |
 | `layers` | The map data, see below. |
 | `landmasses` | Continents and islands, biggest first. |
+| `history` | Realms, their towns and where they reach, see below. |
 
 ## Reading cells
 
@@ -47,6 +48,35 @@ Every layer is one flat list, row by row. The cell at column `x`, row `y` is at 
 ```
 
 `center` is the average (x, y) cell position, handy for placing a label on the map.
+
+## History (new in version 2)
+
+```json
+"history": { "start_year": 0, "end_year": 2000, "realms": [ ... ] }
+```
+
+Each realm:
+
+| Field | Meaning |
+|---|---|
+| `id`, `name`, `color` | Index (0, 1, 2...), made-up name, `#rrggbb` colour for the map. |
+| `capital` | `[x, y]` cell. |
+| `founded` | Year the realm begins. |
+| `rise`, `plateau`, `decline` | Years spent growing, at full strength, and fading. `decline` is `null` if the realm never falls. |
+| `fell` | Year the realm is gone, or `null`. |
+| `reach_max` | How far the realm reaches at full strength, in travel cost. |
+| `towns` | `{name, x, y, founded}`. A town exists from its `founded` year. |
+| `cost` | A layer like the others (`data[i] / scale`): travel cost from the capital to cell `i`, or `-1` if the realm can never reach it. |
+
+### Who owns a cell in a given year
+
+1. `t = year - founded`. Power is 0 before founding.
+2. Power rises from 0 to 1 over `rise` years (smoothstep: `t*t*(3-2*t)` of `t/rise`), stays 1 for `plateau` years, then falls to 0 over `decline` years (or stays 1 if `decline` is `null`).
+3. `reach = power * reach_max`.
+4. A realm covers a cell when `0 <= cost <= reach`.
+5. If several realms cover it, the one with the smallest `cost / reach` owns it (ties go to the lower id). If none, nobody owns it.
+
+The app works the owner out itself, so any year is available, with no snapshots in the file.
 
 ## Rules for changing the format
 

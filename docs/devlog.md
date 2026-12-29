@@ -35,3 +35,18 @@
 - Same seed in, byte-identical file out. Tests decode the file and compare it with the original world.
 - `python main.py export hello 0.4` writes `engine/output/world.json` and copies it to `app/assets/world.json`.
 - Wrote down the format in `docs/world-format.md`.
+
+## Day 8
+- Started the Flutter app. Folders: models, services, screens, widgets. The day and night atlas palettes live in one model and reach every widget through `context.palette`.
+- The first map was blocky pixels. Picked the app icon (compass, parchment fading into night) and the name, Worldsmith.
+
+## Day 9
+- Smooth atlas map: land or water is decided from smoothed elevation instead of per cell, with an ink coastline, hillshading and a depth-shaded sea.
+- Four layers (Biomes, Relief, Climate, Rainfall), zoom buttons, and tap-to-inspect with a place sheet. Wide windows get a side panel.
+
+## Day 10
+- The engine gets realms. First a habitability map: biome, steepness and the coast decide how good each cell is to live on.
+- The best spots become capitals, spread apart. Each realm has a name, a founding year and a life: rise, plateau, then maybe a fall.
+- Territory is not stored per year. Each realm has a travel-cost field from its capital; in any year it owns the cells within its current reach. Rival claims go to the realm the cell is closest to, relative to reach. That keeps the file small and lets the app show any year.
+- Each realm gets three towns that appear as its reach grows.
+- `world.json` is now version 2 and carries a `history` block. `python main.py preview hello 0.4 --year 1200` draws the realms for that year.
