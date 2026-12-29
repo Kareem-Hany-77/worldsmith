@@ -1,6 +1,7 @@
 from dataclasses import dataclass
 
 from worldsmith.models.biome_map import BiomeMap
+from worldsmith.models.civilization import Civilization
 from worldsmith.models.heightmap import Heightmap
 from worldsmith.models.rainfall_map import RainfallMap
 from worldsmith.models.temperature_map import TemperatureMap
@@ -17,3 +18,4 @@ class World:
     temperature: TemperatureMap
     rainfall: RainfallMap
     biomes: BiomeMap
+    civilizations: Civilization
