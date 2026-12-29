@@ -50,3 +50,11 @@
 - Territory is not stored per year. Each realm has a travel-cost field from its capital; in any year it owns the cells within its current reach. Rival claims go to the realm the cell is closest to, relative to reach. That keeps the file small and lets the app show any year.
 - Each realm gets three towns that appear as its reach grows.
 - `world.json` is now version 2 and carries a `history` block. `python main.py preview hello 0.4 --year 1200` draws the realms for that year.
+
+## Day 11
+- The app now reads the `history` block and draws the realms. Each realm is a soft colour wash over its land, with a darker ring on the cells at a border. The wash is cut to the smooth coastline so it never spills into the sea.
+- Capitals are marked with a gold dot and the realm's name; towns appear as small dots and get their names once you zoom in. Labels keep their size on screen however far you zoom.
+- A timeline card sits under the map: play and pause, a slider from year 0 to 2000, and the latest event ("Year 340: Karvos falls"). Touching the slider pauses playback. Each year gets its own age name (Age of Hearths ... Age of Lanterns).
+- The ownership rule is copied from the engine exactly (see `docs/world-format.md`). Tests check that a realm grows to cover a farther cell as the years pass.
+- Tapping land now also tells you who rules it that year. A new Realms chip turns the colours and labels on and off.
+- Old `world.json` files without history still open: the timeline and the realm layers simply do not show.
