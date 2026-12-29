@@ -22,4 +22,14 @@ void main() {
     c.clearSelection();
     expect(calls, 3);
   });
+
+  test('realms are shown by default and can be toggled', () {
+    final c = AtlasController();
+    var calls = 0;
+    c.addListener(() => calls++);
+    expect(c.showRealms, isTrue);
+    c.toggleRealms();
+    expect(c.showRealms, isFalse);
+    expect(calls, 1);
+  });
 }

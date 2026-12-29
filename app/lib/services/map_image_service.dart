@@ -46,6 +46,29 @@ class MapImageService {
     return _decode(bytes, w, h);
   }
 
+  /// A white picture that is opaque on land and clear at sea, with the same
+  /// smooth coastline as the map. Used to cut the realm colours to the shore.
+  Future<ui.Image> buildLandMask(WorldData world, {int scale = 4}) async {
+    await Future<void>.delayed(Duration.zero);
+    final sampler = GridSampler(world);
+    final w = world.width * scale;
+    final h = world.height * scale;
+    final bytes = Uint8List(w * h * 4);
+    for (var py = 0; py < h; py++) {
+      final fy = (py + 0.5) / scale;
+      for (var px = 0; px < w; px++) {
+        final e = sampler.sample(world.elevation, (px + 0.5) / scale, fy);
+        if (e < world.seaLevel) continue;
+        final i = (py * w + px) * 4;
+        bytes[i] = 255;
+        bytes[i + 1] = 255;
+        bytes[i + 2] = 255;
+        bytes[i + 3] = 255;
+      }
+    }
+    return _decode(bytes, w, h);
+  }
+
   int _shade(MapPixel p, LayerColorizer colorizer, bool night) {
     var rgb = p.isLand ? colorizer.landColor(p) : colorizer.waterColor(p);
     var r = redOf(rgb).toDouble();

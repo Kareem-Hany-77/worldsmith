@@ -29,4 +29,23 @@ void main() {
     expect(formatThousands(1200), '1,200');
     expect(formatThousands(1234567), '1,234,567');
   });
+
+  test('without a year there is no owner line', () {
+    final info = inspector.inspect(world, const CellPosition(1, 0));
+    expect(info.ownerName, isNull);
+  });
+
+  test('with a year, land says who rules it', () {
+    final ruled = inspector.inspect(world, const CellPosition(1, 0), year: 200);
+    expect(ruled.ownerName, 'Testland');
+    expect(ruled.ownerRgb, 0xA63D2F);
+  });
+
+  test('land out of reach is unclaimed and the sea has no owner', () {
+    final early = inspector.inspect(world, const CellPosition(1, 1), year: 50);
+    expect(early.ownerName, 'Unclaimed');
+    expect(early.ownerRgb, isNull);
+    final sea = inspector.inspect(world, const CellPosition(0, 0), year: 200);
+    expect(sea.ownerName, isNull);
+  });
 }

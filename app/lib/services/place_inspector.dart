@@ -6,6 +6,7 @@ import '../models/place_info.dart';
 import '../models/world_data.dart';
 import 'biome_blurbs.dart';
 import 'map_ramps.dart';
+import 'territory_service.dart';
 
 /// Turns a tapped cell into the facts shown in the place sheet.
 class PlaceInspector {
@@ -14,7 +15,9 @@ class PlaceInspector {
   static const maxHeightMetres = 5200.0;
   static const maxDepthMetres = 4000.0;
 
-  PlaceInfo inspect(WorldData world, CellPosition cell) {
+  /// With a [year], and a world that has a history, also says who rules the
+  /// place that year.
+  PlaceInfo inspect(WorldData world, CellPosition cell, {int? year}) {
     final x = cell.x;
     final y = cell.y;
     final biome = world.biomeAt(x, y);
@@ -27,11 +30,22 @@ class PlaceInspector {
     final unit = isLand ? (e - sea) / (1 - sea) : (sea - e) / sea;
     final double metres = (unit < 0 ? 0.0 : unit) * (isLand ? maxHeightMetres : maxDepthMetres);
 
+    String? ownerName;
+    int? ownerRgb;
+    if (year != null && isLand && !world.history.isEmpty) {
+      final id = const TerritoryService().ownerAt(world.history, world.width, x, y, year);
+      final realm = world.history.realmById(id);
+      ownerName = realm?.name ?? 'Unclaimed';
+      ownerRgb = realm?.rgb;
+    }
+
     return PlaceInfo(
       title: biome.label,
       kind: isLand ? 'Land' : 'Water',
       coordinates: _coordinates(world, x, y),
       blurb: biomeBlurbs[biome.key] ?? '',
+      ownerName: ownerName,
+      ownerRgb: ownerRgb,
       gauges: [
         GaugeReading(
           label: 'Temperature',
