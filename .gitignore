@@ -6,3 +6,6 @@ __pycache__/
 *.egg-info/
 engine/output/
 engine/preview.png
+
+engine/.pytest_tmp/
+engine/.pytest_cache/
