@@ -47,11 +47,59 @@ class EventBuilder {
       }
       events.addAll(_townEvents(r));
     }
+    events.addAll(_warEvents(history));
+    events.addAll(_wonderEvents(history));
     events.sort((a, b) {
       final c = a.year.compareTo(b.year);
       return c != 0 ? c : a.realmId.compareTo(b.realmId);
     });
     return events;
+  }
+
+  Iterable<HistoryEvent> _warEvents(HistoryData history) sync* {
+    for (final w in history.wars) {
+      final attacker = history.realmById(w.attacker);
+      final defender = history.realmById(w.defender);
+      if (attacker == null || defender == null) continue;
+      yield HistoryEvent(
+        year: w.start,
+        kind: EventKind.warStarted,
+        title: '${w.name} begins',
+        body: '${attacker.name} marches on ${defender.name}, and the border villages empty.',
+        realmId: w.attacker,
+        x: defender.capitalX,
+        y: defender.capitalY,
+      );
+      if (w.end > history.endYear) continue;
+      final winner = w.winner == null ? null : history.realmById(w.winner!);
+      yield HistoryEvent(
+        year: w.end,
+        kind: EventKind.warEnded,
+        title: winner == null ? '${w.name} ends in stalemate' : '${winner.name} wins ${w.name}',
+        body: winner == null
+            ? 'Neither ${attacker.name} nor ${defender.name} can break the other, and the armies go home.'
+            : 'After ${w.end - w.start} years of fighting, the peace is ${winner.name}\'s to give.',
+        realmId: w.winner ?? w.defender,
+        x: defender.capitalX,
+        y: defender.capitalY,
+      );
+    }
+  }
+
+  Iterable<HistoryEvent> _wonderEvents(HistoryData history) sync* {
+    for (final w in history.wonders) {
+      final realm = history.realmById(w.realm);
+      if (realm == null) continue;
+      yield HistoryEvent(
+        year: w.year,
+        kind: EventKind.wonderBuilt,
+        title: '${w.name} is raised',
+        body: 'The builders of ${realm.name} finish a marvel that travellers will cross the world to see.',
+        realmId: w.realm,
+        x: w.x,
+        y: w.y,
+      );
+    }
   }
 
   Iterable<HistoryEvent> _townEvents(RealmInfo r) sync* {

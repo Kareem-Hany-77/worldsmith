@@ -4,6 +4,8 @@ import 'history_event.dart';
 enum EventFilter {
   all('All'),
   realm('Realm'),
+  war('War'),
+  wonder('Wonder'),
   town('Town'),
   fall('Fall');
 

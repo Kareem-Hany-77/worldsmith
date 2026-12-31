@@ -4,7 +4,10 @@ enum EventKind {
   realmFounded('Realm'),
   realmPeak('Realm'),
   realmFell('Fall'),
-  townFounded('Town');
+  townFounded('Town'),
+  warStarted('War'),
+  warEnded('War'),
+  wonderBuilt('Wonder');
 
   const EventKind(this.group);
 

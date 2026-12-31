@@ -19,6 +19,7 @@ class YearBanner extends StatelessWidget {
     final history = world.history;
     final realms = history.aliveAt(year).length;
     final towns = history.townCountAt(year);
+    final wars = history.warCountAt(year);
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 2, 20, 0),
       child: Row(
@@ -41,6 +42,7 @@ class YearBanner extends StatelessWidget {
             children: [
               _Count(value: realms, label: realms == 1 ? 'realm' : 'realms'),
               _Count(value: towns, label: towns == 1 ? 'town' : 'towns'),
+              if (history.wars.isNotEmpty) _Count(value: wars, label: wars == 1 ? 'war' : 'wars'),
             ],
           ),
         ],
