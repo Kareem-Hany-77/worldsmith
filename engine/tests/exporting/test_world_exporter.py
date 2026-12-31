@@ -135,3 +135,14 @@ def test_the_app_can_rebuild_the_owners_from_the_exported_realms():
     original = civ.owners_at(year)
     same = sum(a == b for a, b in zip(rebuilt, original))
     assert same / len(original) > 0.97  # costs are rounded to tenths, so edges can differ
+
+
+def test_history_lists_wars_and_wonders():
+    history = world_to_dict(make_world())["history"]
+    ids = {r["id"] for r in history["realms"]}
+    for war in history["wars"]:
+        assert {war["attacker"], war["defender"]} <= ids
+        assert war["winner"] in (None, war["attacker"], war["defender"])
+        assert war["start"] < war["end"]
+    for wonder in history["wonders"]:
+        assert wonder["realm"] in ids

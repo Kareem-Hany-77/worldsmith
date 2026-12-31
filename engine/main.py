@@ -71,6 +71,15 @@ def preview(seed: str, land_fraction: float, year: int = 1000) -> None:
         fell = f"fell {r.fell}" if r.fell is not None else "still standing"
         print(f"  {r.name:<12} founded {r.founded:>4}, {fell}; {len(r.towns)} towns")
 
+    civ = world.civilizations
+    print("\nWars:")
+    for w in civ.wars:
+        who = civ.realms[w.winner].name if w.winner is not None else "nobody (stalemate)"
+        print(f"  {w.start:>4}-{w.end:<4} {w.name}; won by {who}")
+    print("\nWonders:")
+    for w in civ.wonders:
+        print(f"  {w.year:>4} {w.name} ({civ.realms[w.realm].name})")
+
     OUTPUT_DIR.mkdir(exist_ok=True)
     outputs = {
         "realms.png": lambda p: save_realm_png(world, year, p),

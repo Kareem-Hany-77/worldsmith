@@ -38,4 +38,19 @@ def civilization_to_dict(civ: Civilization) -> dict:
         "start_year": 0,
         "end_year": END_OF_TIME,
         "realms": [realm_to_dict(r) for r in civ.realms],
+        "wars": [
+            {
+                "name": w.name,
+                "attacker": w.attacker,
+                "defender": w.defender,
+                "start": w.start,
+                "end": w.end,
+                "winner": w.winner,
+            }
+            for w in civ.wars
+        ],
+        "wonders": [
+            {"name": w.name, "realm": w.realm, "x": w.x, "y": w.y, "year": w.year}
+            for w in civ.wonders
+        ],
     }
