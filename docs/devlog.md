@@ -64,3 +64,11 @@
 - Chronicle: every founding, peak, fall and town of the world in year order, with All / Realm / Town / Fall filters. "See on the map" jumps to that year, selects the place and zooms to it.
 - New World: pick a seed (or roll one), the land share and the map size. The screen writes the engine command for you to copy and run, then opens the `world.json` it made. The app never starts Python itself, so Flutter and the engine still only meet through the file.
 - Engine: `python main.py export <seed> <land> --size small|medium|large` (96x48, 128x64, 256x128).
+
+## Day 13
+- The engine tells stories now. Two realms that touch (their owned cells are neighbours) may go to war: 75% of touching pairs do, starting 5 to 60 years after first contact, lasting 3 to 14 years, and sometimes a second war 40 to 120 years later. The winner is drawn in proportion to each realm's power, with a 12% chance of stalemate.
+- Wars change no borders. Ownership still depends only on reach, so the app and the engine cannot disagree about who holds a cell.
+- Realms near their height may raise a wonder (The Glass Lighthouse, The Great Library...) in the capital or a town, never after the realm has fallen.
+- Every random choice sits on its own seeded stream per pair or realm, so adding wars did not change a single realm, town or layer of the sample world.
+- Contact is found without scanning every cell of every year: each realm keeps its cells sorted by cost, so its reach is a prefix. A test checks this against the real ownership rule.
+- `world.json` stays version 2: `history` gains optional `wars` and `wonders`. In the app the Chronicle gets War and Wonder filters, the timeline shows war starts and ends, and the year banner counts wars in progress.

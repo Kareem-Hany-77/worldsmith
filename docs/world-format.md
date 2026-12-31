@@ -52,7 +52,7 @@ Every layer is one flat list, row by row. The cell at column `x`, row `y` is at 
 ## History (new in version 2)
 
 ```json
-"history": { "start_year": 0, "end_year": 2000, "realms": [ ... ] }
+"history": { "start_year": 0, "end_year": 2000, "realms": [ ... ], "wars": [ ... ], "wonders": [ ... ] }
 ```
 
 Each realm:
@@ -67,6 +67,26 @@ Each realm:
 | `reach_max` | How far the realm reaches at full strength, in travel cost. |
 | `towns` | `{name, x, y, founded}`. A town exists from its `founded` year. |
 | `cost` | A layer like the others (`data[i] / scale`): travel cost from the capital to cell `i`, or `-1` if the realm can never reach it. |
+
+### Wars and wonders (optional, added on day 13)
+
+`wars` and `wonders` may be missing in older files; treat a missing list as empty.
+
+| `wars[]` field | Meaning |
+|---|---|
+| `name` | Made-up name, unique in the world. |
+| `attacker`, `defender` | Realm ids. The two realms owned neighbouring cells shortly before. |
+| `start`, `end` | Years. `end` may be after `end_year`; show no end event then. |
+| `winner` | Realm id, or `null` for a stalemate. |
+
+A war changes no borders.
+
+| `wonders[]` field | Meaning |
+|---|---|
+| `name` | Unique in the world. |
+| `realm` | Realm id that built it. |
+| `x`, `y` | The capital or a town of that realm. |
+| `year` | Year it was finished. |
 
 ### Who owns a cell in a given year
 
