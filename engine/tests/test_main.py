@@ -14,3 +14,13 @@ def test_export_world_copies_for_the_app(tmp_path):
     written = main.export_world("abc", 0.4, out, app)
     assert written == [out, app]
     assert app.read_bytes() == out.read_bytes()
+
+
+def test_export_world_respects_the_map_size(tmp_path):
+    import json
+
+    for size, (w, h) in main.MAP_SIZES.items():
+        out = tmp_path / f"{size}.json"
+        main.export_world("abc", 0.4, out, size=size)
+        data = json.loads(out.read_text())
+        assert (data["width"], data["height"]) == (w, h)

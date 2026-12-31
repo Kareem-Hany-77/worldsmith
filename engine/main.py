@@ -85,9 +85,15 @@ def preview(seed: str, land_fraction: float, year: int = 1000) -> None:
         print(f"Saved {path}")
 
 
-def export_world(seed: str, land_fraction: float, output_path: Path, app_path=None) -> list:
+MAP_SIZES = {"small": (96, 48), "medium": (128, 64), "large": (256, 128)}
+
+
+def export_world(
+    seed: str, land_fraction: float, output_path: Path, app_path=None, size: str = "medium"
+) -> list:
     """Generate a world and save it as JSON. Returns every file written."""
-    world = generate_world(seed, land_fraction=land_fraction)
+    width, height = MAP_SIZES[size]
+    world = generate_world(seed, width=width, height=height, land_fraction=land_fraction)
     written = [save_world_json(world, output_path)]
     if app_path is not None:
         app_path = Path(app_path)
@@ -97,9 +103,9 @@ def export_world(seed: str, land_fraction: float, output_path: Path, app_path=No
     return written
 
 
-def export(seed: str, land_fraction: float) -> None:
+def export(seed: str, land_fraction: float, size: str = "medium") -> None:
     app_copy = APP_DIR / "assets" / "world.json" if APP_DIR.is_dir() else None
-    for path in export_world(seed, land_fraction, OUTPUT_DIR / "world.json", app_copy):
+    for path in export_world(seed, land_fraction, OUTPUT_DIR / "world.json", app_copy, size):
         print(f"Saved {path} ({path.stat().st_size / 1024:.0f} KB)")
     if app_copy is None:
         print("No app folder next to the engine, so nothing was copied for Flutter.")
@@ -118,12 +124,14 @@ def main() -> None:
         p.add_argument("land_fraction", nargs="?", type=float, default=0.35)
         if name == "preview":
             p.add_argument("--year", type=int, default=1000, help="year shown in realms.png")
+        else:
+            p.add_argument("--size", choices=list(MAP_SIZES), default="medium", help="map size")
 
     args = parser.parse_args()
     if args.command == "preview":
         preview(args.seed, args.land_fraction, args.year)
     elif args.command == "export":
-        export(args.seed, args.land_fraction)
+        export(args.seed, args.land_fraction, args.size)
 
 
 if __name__ == "__main__":
