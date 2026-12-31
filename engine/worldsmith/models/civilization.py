@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass
@@ -8,6 +8,8 @@ class Civilization:
     width: int
     height: int
     realms: list
+    wars: list = field(default_factory=list)
+    wonders: list = field(default_factory=list)
 
     def owner_at(self, x: int, y: int, year: float) -> int:
         """Id of the realm that owns cell (x, y) in `year`, or -1 for nobody.
