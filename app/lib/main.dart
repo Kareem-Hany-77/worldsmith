@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'screens/atlas_screen.dart';
+import 'screens/home_shell.dart';
 import 'services/theme_service.dart';
 
 void main() => runApp(const WorldsmithApp());
@@ -29,7 +29,7 @@ class _WorldsmithAppState extends State<WorldsmithApp> {
         title: 'Worldsmith',
         debugShowCheckedModeBanner: false,
         theme: _theme.themeData,
-        home: AtlasScreen(themeService: _theme),
+        home: HomeShell(themeService: _theme),
       ),
     );
   }

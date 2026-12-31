@@ -3,113 +3,95 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../models/atlas_palette.dart';
-import '../models/world_data.dart';
-import '../models/history_event.dart';
 import '../services/atlas_controller.dart';
-import '../services/event_builder.dart';
 import '../services/map_image_service.dart';
 import '../services/map_view_controller.dart';
 import '../services/realm_overlay_controller.dart';
-import '../services/timeline_controller.dart';
 import '../services/theme_service.dart';
-import '../services/world_loader.dart';
+import '../services/world_session.dart';
 import '../widgets/atlas_body.dart';
-import '../widgets/atlas_header.dart';
 
-/// The main atlas screen: loads the sample world, paints the chosen layer in
-/// the current day or night look, and lets you zoom and inspect it.
+/// The atlas tab: paints the session's world in the chosen layer and the
+/// current day or night look, with realms and the timeline on top.
 class AtlasScreen extends StatefulWidget {
-  const AtlasScreen({super.key, required this.themeService});
+  const AtlasScreen({
+    super.key,
+    required this.themeService,
+    required this.session,
+    required this.controller,
+    required this.view,
+  });
 
   final ThemeService themeService;
+  final WorldSession session;
+  final AtlasController controller;
+  final MapViewController view;
 
   @override
   State<AtlasScreen> createState() => _AtlasScreenState();
 }
 
 class _AtlasScreenState extends State<AtlasScreen> {
-  final WorldLoader _loader = const WorldLoader();
   final MapImageService _painter = const MapImageService();
-  final AtlasController _controller = AtlasController();
-  final MapViewController _view = MapViewController();
   final RealmOverlayController _overlay = RealmOverlayController();
-  TimelineController? _timeline;
-  ui.Image? _landMask;
-  List<HistoryEvent> _events = const [];
 
-  /// Finished pictures by "mode-layer", so switching back is instant.
+  /// Finished pictures by "revision-mode-layer", so switching back is instant.
   final Map<String, ui.Image> _cache = {};
   final Set<String> _building = {};
-  WorldData? _world;
   ui.Image? _image;
-  String? _error;
+  ui.Image? _landMask;
+  int _shownRevision = -1;
 
-  String get _key => '${widget.themeService.mode.name}-${_controller.layer.name}';
+  String get _key =>
+      '${widget.session.revision}-${widget.themeService.mode.name}-${widget.controller.layer.name}';
 
   @override
   void initState() {
     super.initState();
     widget.themeService.addListener(_refreshImage);
-    _controller.addListener(_refreshImage);
-    _load();
+    widget.controller.addListener(_refreshImage);
+    widget.session.addListener(_onSession);
+    widget.session.timeline.addListener(_onYear);
+    _onSession();
   }
 
   @override
   void dispose() {
     widget.themeService.removeListener(_refreshImage);
-    _controller.removeListener(_refreshImage);
-    _timeline?.removeListener(_onYear);
-    _timeline?.dispose();
+    widget.controller.removeListener(_refreshImage);
+    widget.session.removeListener(_onSession);
+    widget.session.timeline.removeListener(_onYear);
     _overlay.dispose();
     _landMask?.dispose();
-    _controller.dispose();
-    _view.dispose();
     for (final image in _cache.values) {
       image.dispose();
     }
     super.dispose();
   }
 
-  Future<void> _load() async {
-    try {
-      final world = await _loader.loadAsset();
-      if (!mounted) return;
-      final history = world.history;
-      final timeline = TimelineController(
-        minYear: history.isEmpty ? 0 : history.startYear,
-        maxYear: history.isEmpty ? 0 : history.endYear,
-        startYear: 1240,
-      );
-      timeline.addListener(_onYear);
-      setState(() {
-        _world = world;
-        _timeline = timeline;
-        _events = const EventBuilder().build(history);
-      });
-      if (!history.isEmpty) {
-        _overlay.show(world, timeline.year);
-        final mask = await _painter.buildLandMask(world);
-        if (!mounted) {
-          mask.dispose();
-          return;
-        }
-        setState(() => _landMask = mask);
-      }
-      await _refreshImage();
-    } catch (e) {
-      if (mounted) setState(() => _error = 'Could not read the world: $e');
+  Future<void> _onSession() async {
+    final world = widget.session.world;
+    if (world == null || widget.session.revision == _shownRevision) return;
+    final revision = _shownRevision = widget.session.revision;
+    _cache.clear();
+    _landMask = null;
+    if (!world.history.isEmpty) {
+      _overlay.show(world, widget.session.timeline.year);
+      final mask = await _painter.buildLandMask(world);
+      if (!mounted || revision != _shownRevision) return;
+      setState(() => _landMask = mask);
     }
+    await _refreshImage();
   }
 
   void _onYear() {
-    final world = _world;
-    final timeline = _timeline;
-    if (world == null || timeline == null) return;
-    _overlay.show(world, timeline.year);
+    final world = widget.session.world;
+    if (world == null || world.history.isEmpty) return;
+    _overlay.show(world, widget.session.timeline.year);
   }
 
   Future<void> _refreshImage() async {
-    final world = _world;
+    final world = widget.session.world;
     if (world == null) return;
     final key = _key;
     final cached = _cache[key];
@@ -118,10 +100,9 @@ class _AtlasScreenState extends State<AtlasScreen> {
       return;
     }
     if (!_building.add(key)) return;
-    final image = await _painter.build(world, widget.themeService.mode, _controller.layer);
+    final image = await _painter.build(world, widget.themeService.mode, widget.controller.layer);
     _building.remove(key);
-    if (!mounted) {
-      image.dispose();
+    if (!mounted || !key.startsWith('${widget.session.revision}-')) {
       return;
     }
     _cache[key] = image;
@@ -130,52 +111,25 @@ class _AtlasScreenState extends State<AtlasScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
-    return Scaffold(
-      body: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: RadialGradient(
-            center: const Alignment(0, -1),
-            radius: 1.3,
-            colors: p.isNight
-                ? const [Color(0xFF2A1F14), Color(0xFF16110C), Color(0xFF0D0A07)]
-                : const [Color(0xFFF5EBD0), Color(0xFFECDFBD), Color(0xFFDDCBA0)],
-            stops: const [0, 0.55, 1],
-          ),
-        ),
-        child: SafeArea(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              AtlasHeader(onToggleTheme: widget.themeService.toggle),
-              Expanded(child: _content(context)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _content(BuildContext context) {
-    if (_error != null) {
+    final world = widget.session.world;
+    if (widget.session.error != null) {
       return Padding(
         padding: const EdgeInsets.all(20),
-        child: Text(_error!, style: Theme.of(context).textTheme.bodyMedium),
+        child: Text(widget.session.error!, style: Theme.of(context).textTheme.bodyMedium),
       );
     }
-    final world = _world;
     if (world == null) {
       return Center(child: CircularProgressIndicator(color: context.palette.leafGold, strokeWidth: 2));
     }
     return AtlasBody(
       world: world,
       image: _image,
-      controller: _controller,
-      view: _view,
-      timeline: _timeline!,
+      controller: widget.controller,
+      view: widget.view,
+      timeline: widget.session.timeline,
       overlay: _overlay,
       landMask: _landMask,
-      events: _events,
+      events: widget.session.events,
     );
   }
 }
