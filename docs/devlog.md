@@ -58,3 +58,9 @@
 - The ownership rule is copied from the engine exactly (see `docs/world-format.md`). Tests check that a realm grows to cover a farther cell as the years pass.
 - Tapping land now also tells you who rules it that year. A new Realms chip turns the colours and labels on and off.
 - Old `world.json` files without history still open: the timeline and the realm layers simply do not show.
+
+## Day 12
+- The app has three tabs now: Atlas, Chronicle and New World, with a bottom bar. One `WorldSession` holds the open world, its timeline and its events, so every tab shows the same world.
+- Chronicle: every founding, peak, fall and town of the world in year order, with All / Realm / Town / Fall filters. "See on the map" jumps to that year, selects the place and zooms to it.
+- New World: pick a seed (or roll one), the land share and the map size. The screen writes the engine command for you to copy and run, then opens the `world.json` it made. The app never starts Python itself, so Flutter and the engine still only meet through the file.
+- Engine: `python main.py export <seed> <land> --size small|medium|large` (96x48, 128x64, 256x128).
