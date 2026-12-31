@@ -7,7 +7,10 @@ from worldsmith.services.habitability_generator import generate_habitability
 from worldsmith.services.name_maker import NameMaker
 from worldsmith.services.realm_planner import plan_realms
 from worldsmith.services.town_planner import plan_towns
+from worldsmith.services.war_planner import plan_wars
+from worldsmith.services.wonder_planner import plan_wonders
 
+END_OF_TIME = 2000
 PEAK_SHARE_MIN, PEAK_SHARE_MAX = 0.12, 0.24  # share of all land a realm holds at its peak
 
 
@@ -30,4 +33,7 @@ def generate_civilizations(terrain: TerrainMap, biomes: BiomeMap, seed) -> Civil
         # Beyond its peak reach a realm can never own a cell, so drop those costs.
         realm.cost = [c if c is not None and c <= realm.reach_max else None for c in costs]
         realm.towns = plan_towns(realm, hab, town_namer, rng)
-    return Civilization(terrain.width, terrain.height, realms)
+    civ = Civilization(terrain.width, terrain.height, realms)
+    civ.wars = plan_wars(civ, rng.child("wars"), END_OF_TIME)
+    civ.wonders = plan_wonders(civ, rng.child("wonders"), END_OF_TIME)
+    return civ
