@@ -5,20 +5,34 @@ import 'package:flutter/foundation.dart';
 /// The year on the timeline, and the play button that makes it run.
 class TimelineController extends ChangeNotifier {
   TimelineController({
-    required this.minYear,
-    required this.maxYear,
+    required int minYear,
+    required int maxYear,
     int? startYear,
     this.yearsPerTick = 6,
     this.tick = const Duration(milliseconds: 80),
-  }) : _year = (startYear ?? minYear).clamp(minYear, maxYear).toInt();
+  })  : _min = minYear,
+        _max = maxYear,
+        _year = (startYear ?? minYear).clamp(minYear, maxYear).toInt();
 
-  final int minYear;
-  final int maxYear;
   final int yearsPerTick;
   final Duration tick;
 
+  int _min;
+  int _max;
   int _year;
   Timer? _timer;
+
+  int get minYear => _min;
+  int get maxYear => _max;
+
+  /// Starts over with a new range, such as when another world is opened.
+  void reset({required int minYear, required int maxYear, int? startYear}) {
+    pause();
+    _min = minYear;
+    _max = maxYear;
+    _year = (startYear ?? minYear).clamp(minYear, maxYear).toInt();
+    notifyListeners();
+  }
 
   int get year => _year;
   bool get playing => _timer != null;
@@ -35,7 +49,7 @@ class TimelineController extends ChangeNotifier {
 
   void play() {
     if (playing) return;
-    if (_year >= maxYear) _year = minYear;
+    if (_year >= maxYear) _year = _min;
     _timer = Timer.periodic(tick, (_) => _advance());
     notifyListeners();
   }

@@ -1,5 +1,3 @@
-// ignore_for_file: unnecessary_import
-
 import 'dart:ui';
 
 import 'package:flutter/widgets.dart';
@@ -54,13 +52,27 @@ class MapViewController {
         Matrix4.diagonal3Values(k, k, 1.0) *
         Matrix4.translationValues(-cx, -cy, 0.0) *
         transform.value;
+    _apply(next);
+  }
+
+  /// Zooms to [zoom] and puts the map point ([fx], [fy]) (each 0 to 1) in the
+  /// middle of the frame, as far as the map edges allow.
+  void centerOn(double fx, double fy, {double zoom = 3}) {
+    if (_viewport == Size.zero) return;
+    final s = zoom.clamp(minScale, maxScale).toDouble();
+    final next = Matrix4.diagonal3Values(s, s, 1.0);
+    next.storage[12] = _viewport.width / 2 - fx * _map.width * s;
+    next.storage[13] = _viewport.height / 2 - fy * _map.height * s;
+    _apply(next);
+  }
+
+  /// Keeps the map covering the frame, then shows it.
+  void _apply(Matrix4 next) {
     final s = next.getMaxScaleOnAxis();
     final minX = _viewport.width - _map.width * s;
     final minY = _viewport.height - _map.height * s;
-    final tx = next.storage[12].clamp(minX < 0 ? minX : 0.0, 0.0).toDouble();
-    final ty = next.storage[13].clamp(minY < 0 ? minY : 0.0, 0.0).toDouble();
-    next.storage[12] = tx;
-    next.storage[13] = ty;
+    next.storage[12] = next.storage[12].clamp(minX < 0 ? minX : 0.0, 0.0).toDouble();
+    next.storage[13] = next.storage[13].clamp(minY < 0 ? minY : 0.0, 0.0).toDouble();
     transform.value = next;
   }
 
