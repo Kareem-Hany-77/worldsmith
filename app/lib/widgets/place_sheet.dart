@@ -83,6 +83,7 @@ class _Details extends StatelessWidget {
         if (info.ownerName != null) ...[
           const SizedBox(height: 6),
           _OwnerRow(name: info.ownerName!, rgb: info.ownerRgb),
+          if (info.languageName != null) _LanguageRow(name: info.languageName!, word: info.languageWord),
         ],
         const SizedBox(height: 6),
         Text(info.blurb, style: AtlasText.italic(p.softInk, size: 12.5)),
@@ -120,6 +121,25 @@ class _OwnerRow extends StatelessWidget {
         const SizedBox(width: 8),
         Text(rgb == null ? name : 'Ruled by $name', style: AtlasText.display(p.ink, size: 12, spacing: 0.6)),
       ],
+    );
+  }
+}
+
+class _LanguageRow extends StatelessWidget {
+  const _LanguageRow({required this.name, required this.word});
+
+  final String name;
+  final String? word;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Padding(
+      padding: const EdgeInsets.only(top: 3, left: 20),
+      child: Text(
+        word == null ? 'Speaks $name' : 'Speaks $name \u00b7 $word',
+        style: AtlasText.italic(p.softInk, size: 12),
+      ),
     );
   }
 }

@@ -32,11 +32,19 @@ class PlaceInspector {
 
     String? ownerName;
     int? ownerRgb;
+    String? languageName;
+    String? languageWord;
     if (year != null && isLand && !world.history.isEmpty) {
       final id = const TerritoryService().ownerAt(world.history, world.width, x, y, year);
       final realm = world.history.realmById(id);
       ownerName = realm?.name ?? 'Unclaimed';
       ownerRgb = realm?.rgb;
+      final lang = realm == null ? null : world.history.languageOf(realm.id);
+      if (lang != null) {
+        languageName = lang.name;
+        final sun = lang.words['sun'];
+        languageWord = sun == null ? null : 'sun = $sun';
+      }
     }
 
     return PlaceInfo(
@@ -46,6 +54,8 @@ class PlaceInspector {
       blurb: biomeBlurbs[biome.key] ?? '',
       ownerName: ownerName,
       ownerRgb: ownerRgb,
+      languageName: languageName,
+      languageWord: languageWord,
       gauges: [
         GaugeReading(
           label: 'Temperature',

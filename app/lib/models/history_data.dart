@@ -1,3 +1,4 @@
+import 'language_info.dart';
 import 'realm_info.dart';
 import 'war_info.dart';
 import 'wonder_info.dart';
@@ -10,6 +11,7 @@ class HistoryData {
     required this.realms,
     this.wars = const [],
     this.wonders = const [],
+    this.languages = const [],
   });
 
   static const HistoryData empty = HistoryData(startYear: 0, endYear: 0, realms: []);
@@ -21,6 +23,7 @@ class HistoryData {
   /// Optional in world.json: older files have neither wars nor wonders.
   final List<WarInfo> wars;
   final List<WonderInfo> wonders;
+  final List<LanguageInfo> languages;
 
   bool get isEmpty => realms.isEmpty;
 
@@ -38,7 +41,17 @@ class HistoryData {
       wonders: ((json['wonders'] as List?) ?? const [])
           .map((e) => WonderInfo.fromJson(e as Map<String, dynamic>))
           .toList(),
+      languages: ((json['languages'] as List?) ?? const [])
+          .map((e) => LanguageInfo.fromJson(e as Map<String, dynamic>))
+          .toList(),
     );
+  }
+
+  LanguageInfo? languageOf(int realmId) {
+    for (final l in languages) {
+      if (l.realm == realmId) return l;
+    }
+    return null;
   }
 
   RealmInfo? realmById(int id) {

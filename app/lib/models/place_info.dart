@@ -10,6 +10,8 @@ class PlaceInfo {
     required this.gauges,
     this.ownerName,
     this.ownerRgb,
+    this.languageName,
+    this.languageWord,
   });
 
   final String title;
@@ -21,4 +23,8 @@ class PlaceInfo {
   /// Who rules the place in the year on the timeline (null if not asked).
   final String? ownerName;
   final int? ownerRgb;
+
+  /// The tongue spoken here and one of its words, like "sun = nunshif".
+  final String? languageName;
+  final String? languageWord;
 }

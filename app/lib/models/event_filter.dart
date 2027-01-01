@@ -6,6 +6,7 @@ enum EventFilter {
   realm('Realm'),
   war('War'),
   wonder('Wonder'),
+  tongue('Tongue'),
   town('Town'),
   fall('Fall');
 

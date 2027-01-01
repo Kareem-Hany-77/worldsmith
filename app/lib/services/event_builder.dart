@@ -49,6 +49,7 @@ class EventBuilder {
     }
     events.addAll(_warEvents(history));
     events.addAll(_wonderEvents(history));
+    events.addAll(_languageEvents(history));
     events.sort((a, b) {
       final c = a.year.compareTo(b.year);
       return c != 0 ? c : a.realmId.compareTo(b.realmId);
@@ -82,6 +83,25 @@ class EventBuilder {
         realmId: w.winner ?? w.defender,
         x: defender.capitalX,
         y: defender.capitalY,
+      );
+    }
+  }
+
+  Iterable<HistoryEvent> _languageEvents(HistoryData history) sync* {
+    for (final l in history.languages) {
+      final realm = history.realmById(l.realm);
+      if (realm == null) continue;
+      final parent = l.parent == null ? null : history.languageOf(l.parent!);
+      yield HistoryEvent(
+        year: realm.founded,
+        kind: EventKind.languageBorn,
+        title: parent == null ? '${l.name} is first spoken' : '${l.name} grows out of ${parent.name}',
+        body: parent == null
+            ? 'The people of ${realm.name} speak a tongue no one else shares.'
+            : 'Ages of distance change the sounds (${l.shifts.join(', ')}), and a new tongue is born.',
+        realmId: l.realm,
+        x: realm.capitalX,
+        y: realm.capitalY,
       );
     }
   }

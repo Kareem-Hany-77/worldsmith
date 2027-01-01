@@ -6,7 +6,17 @@ import 'package:app/services/world_loader.dart';
 ///
 ///   (0,0) deep ocean  e=0.1   (1,0) temperate forest e=0.8
 ///   (0,1) deep ocean  e=0.3   (1,1) temperate forest e=0.6
-WorldData tinyWorld() => const WorldLoader().parse(_json);
+///
+/// With [withLanguage], Testland also speaks Testic, where "sun" is "sol".
+WorldData tinyWorld({bool withLanguage = false}) {
+  final text = withLanguage
+      ? _json.replaceFirst(
+          '"history": {',
+          '"history": {"languages": [{"realm": 0, "name": "Testic", "parent": null, "shifts": [], "words": {"sun": "sol"}}],',
+        )
+      : _json;
+  return const WorldLoader().parse(text);
+}
 
 const _json = '''
 {

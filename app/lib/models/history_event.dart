@@ -7,7 +7,8 @@ enum EventKind {
   townFounded('Town'),
   warStarted('War'),
   warEnded('War'),
-  wonderBuilt('Wonder');
+  wonderBuilt('Wonder'),
+  languageBorn('Tongue');
 
   const EventKind(this.group);
 
