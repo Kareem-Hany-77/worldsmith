@@ -5,6 +5,7 @@ from worldsmith.models.terrain_map import TerrainMap
 from worldsmith.services.cost_field import compute_costs
 from worldsmith.services.habitability_generator import generate_habitability
 from worldsmith.services.name_maker import NameMaker
+from worldsmith.services.language_planner import plan_languages
 from worldsmith.services.realm_planner import plan_realms
 from worldsmith.services.town_planner import plan_towns
 from worldsmith.services.war_planner import plan_wars
@@ -36,4 +37,5 @@ def generate_civilizations(terrain: TerrainMap, biomes: BiomeMap, seed) -> Civil
     civ = Civilization(terrain.width, terrain.height, realms)
     civ.wars = plan_wars(civ, rng.child("wars"), END_OF_TIME)
     civ.wonders = plan_wonders(civ, rng.child("wonders"), END_OF_TIME)
+    civ.languages = plan_languages(civ, rng.child("languages"))
     return civ
