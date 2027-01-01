@@ -52,7 +52,7 @@ Every layer is one flat list, row by row. The cell at column `x`, row `y` is at 
 ## History (new in version 2)
 
 ```json
-"history": { "start_year": 0, "end_year": 2000, "realms": [ ... ], "wars": [ ... ], "wonders": [ ... ] }
+"history": { "start_year": 0, "end_year": 2000, "realms": [ ... ], "wars": [ ... ], "wonders": [ ... ], "languages": [ ... ] }
 ```
 
 Each realm:
@@ -87,6 +87,20 @@ A war changes no borders.
 | `realm` | Realm id that built it. |
 | `x`, `y` | The capital or a town of that realm. |
 | `year` | Year it was finished. |
+
+### Languages (optional, added on day 14)
+
+One entry per realm, in realm order. A missing list means no languages.
+
+| Field | Meaning |
+|---|---|
+| `realm` | Realm id that speaks it. |
+| `name` | Unique, made from the realm's name (`Aleunese`). |
+| `parent` | Realm id whose language this grew out of, or `null` for a root language. A parent is always a realm founded no later than this one. |
+| `shifts` | Sound changes from the parent, like `"k > ch"`. Empty for a root language. |
+| `words` | Meaning to word: `sun, moon, star, river, sea, mountain, stone, fire, home, king, war, night`. |
+
+A daughter's words are the parent's words with every shift applied once to each sound (digraphs `th`, `sh`, `ch` count as one sound), in order.
 
 ### Who owns a cell in a given year
 

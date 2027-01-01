@@ -72,3 +72,10 @@
 - Every random choice sits on its own seeded stream per pair or realm, so adding wars did not change a single realm, town or layer of the sample world.
 - Contact is found without scanning every cell of every year: each realm keeps its cells sorted by cost, so its reach is a prefix. A test checks this against the real ownership rule.
 - `world.json` stays version 2: `history` gains optional `wars` and `wonders`. In the app the Chronicle gets War and Wonder filters, the timeline shows war starts and ends, and the year banner counts wars in progress.
+
+## Day 14
+- Every realm now speaks a language. The first realm founded, and some later ones, start a new family with their own sounds (8 to 11 consonants, 3 to 5 vowels, a syllable shape) and twelve words: sun, moon, star, river, sea, mountain, stone, fire, home, king, war, night.
+- A realm founded near an older one usually (65%) speaks a daughter of its language: the same words after three sound changes such as `k > ch` or `o > u`. The result is a family tree across the map, and you can see which tongues are cousins.
+- Sound changes work on whole sounds, once each, so `t > th` followed by `h > x` does not turn `th` into `tx`. If two words end up equal, one gets a doubled last letter.
+- Like wars, languages use their own random stream per realm: the realms, borders, wars and layers of the sample world are unchanged.
+- `world.json` gets an optional `languages` list. The app shows "Speaks Karmiaran - sun = nunshif" when you tap land, and the Chronicle has a Tongue filter with an event when each language is born.
