@@ -49,6 +49,16 @@ def civilization_to_dict(civ: Civilization) -> dict:
             }
             for w in civ.wars
         ],
+        "languages": [
+            {
+                "realm": l.realm,
+                "name": l.name,
+                "parent": l.parent,
+                "shifts": l.shifts,
+                "words": l.words,
+            }
+            for l in civ.languages
+        ],
         "wonders": [
             {"name": w.name, "realm": w.realm, "x": w.x, "y": w.y, "year": w.year}
             for w in civ.wonders

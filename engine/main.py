@@ -76,6 +76,10 @@ def preview(seed: str, land_fraction: float, year: int = 1000) -> None:
     for w in civ.wars:
         who = civ.realms[w.winner].name if w.winner is not None else "nobody (stalemate)"
         print(f"  {w.start:>4}-{w.end:<4} {w.name}; won by {who}")
+    print("\nLanguages:")
+    for l in civ.languages:
+        parent = civ.languages[l.parent].name if l.parent is not None else "a root language"
+        print(f"  {l.name:<14} from {parent}; sun = {l.words['sun']}, sea = {l.words['sea']}")
     print("\nWonders:")
     for w in civ.wonders:
         print(f"  {w.year:>4} {w.name} ({civ.realms[w.realm].name})")

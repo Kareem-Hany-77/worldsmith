@@ -146,3 +146,11 @@ def test_history_lists_wars_and_wonders():
         assert war["start"] < war["end"]
     for wonder in history["wonders"]:
         assert wonder["realm"] in ids
+
+
+def test_history_lists_a_language_for_every_realm():
+    history = world_to_dict(make_world())["history"]
+    assert [l["realm"] for l in history["languages"]] == [r["id"] for r in history["realms"]]
+    for lang in history["languages"]:
+        assert lang["name"] and lang["words"]["sun"]
+        assert lang["parent"] is None or lang["shifts"]
